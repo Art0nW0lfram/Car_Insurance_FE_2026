@@ -11,6 +11,7 @@ import { addCarPolicy } from '../../api/cars/addCarPolicy';
 import { getCar } from '../../api/cars/getCar';
 import { getCarCategories } from '../../api/cars/getCarCategories';
 import { getCarHistory } from '../../api/cars/getCarHistory';
+import { getOwners } from '../../api/owners/getOwners'; // <-- IMPORT ADĂUGAT
 import type { CarHistoryItem } from '../../api/cars/types';
 import { API_ERROR_MESSAGES } from '../../api/constants';
 import { getApiErrorMessage } from '../../api/errors';
@@ -60,6 +61,7 @@ export const CarDetails = () => {
   const policyTitleId = useId();
   const isViewMode = !!carId;
   const ownerId = searchParams.get('owner_id') || '';
+  
   const {
     errors,
     setValues: setFormValues,
@@ -67,6 +69,7 @@ export const CarDetails = () => {
     validate: validateForm,
     values: formValues,
   } = useCarForm(ownerId);
+  
   const {
     errors: policyErrors,
     reset: resetPolicyForm,
@@ -76,6 +79,7 @@ export const CarDetails = () => {
     validate: validatePolicyForm,
     values: policyFormValues,
   } = usePolicyForm();
+  
   const {
     backendError: claimBackendError,
     errors: claimErrors,
@@ -83,131 +87,109 @@ export const CarDetails = () => {
     setBackendError: setClaimBackendError,
     updateField: updateClaimField,
     validate: validateClaimForm,
-    values: claimFormValues,
+    values: claimFormValues
   } = useClaimForm();
-  const [categoryOptions, setCategoryOptions] = useState<
-    SelectOption[]
-  >([EMPTY_CATEGORY_OPTION]);
-  const [isLoadingCategories, setIsLoadingCategories] =
-    useState(!isViewMode);
+  
+  const [categoryOptions, setCategoryOptions] = useState<SelectOption[]>([EMPTY_CATEGORY_OPTION]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(!isViewMode);
+  
+  // --- STĂRI NOI PENTRU OWNERS ---
+  const [ownerOptions, setOwnerOptions] = useState<SelectOption[]>([]);
+  const [isLoadingOwners, setIsLoadingOwners] = useState(!isViewMode);
+  // ---------------------------------
+
   const [isLoadingData, setIsLoadingData] = useState(isViewMode);
   const [hasActivePolicy, setHasActivePolicy] = useState(false);
-  const [historyItems, setHistoryItems] = useState<
-    CarHistoryItem[]
-  >([]);
-  const [modalType, setModalType] = useState<CarDetailsModalValue>(
-    CarDetailsModalType.Hidden
-  );
-  const [submittingType, setSubmittingType] =
-    useState<CarDetailsSubmittingValue>(
-      CarDetailsSubmittingType.None
-    );
-  const [errorType, setErrorType] =
-    useState<CarDetailsErrorValue>(CarDetailsErrorType.None);
+  const [historyItems, setHistoryItems] = useState<CarHistoryItem[]>([]);
+  const [modalType, setModalType] = useState<CarDetailsModalValue>(CarDetailsModalType.Hidden);
+  const [submittingType, setSubmittingType] = useState<CarDetailsSubmittingValue>(CarDetailsSubmittingType.None);
+  const [errorType, setErrorType] = useState<CarDetailsErrorValue>(CarDetailsErrorType.None);
   const [errorMessage, setErrorMessage] = useState('');
 
-  /**
-   * Navigates back to the previous route.
-   */
   const goBack = () => navigate(-1);
-
-  /**
-   * Opens the add-policy modal.
-   */
-  const openAddPolicyModal = () =>
-    setModalType(CarDetailsModalType.AddPolicy);
-
-  /**
-   * Opens the history modal.
-   */
-  const openHistoryModal = () =>
-    setModalType(CarDetailsModalType.History);
-
-  /**
-   * Clears the current error modal state.
-   */
+  const openAddPolicyModal = () => setModalType(CarDetailsModalType.AddPolicy);
+  const openHistoryModal = () => setModalType(CarDetailsModalType.History);
   const hideErrorModal = () => {
     setErrorType(CarDetailsErrorType.None);
     setErrorMessage('');
   };
-
-  /**
-   * Hides any open car details modal.
-   */
   const hideModal = () => setModalType(CarDetailsModalType.Hidden);
-  const isSubmissionInProgress =
-    submittingType !== CarDetailsSubmittingType.None;
+  const isSubmissionInProgress = submittingType !== CarDetailsSubmittingType.None;
 
+  // --- EFECTUL DE LOAD PENTRU "ADD CAR" MOD ---
   useEffect(() => {
-    if (isViewMode) {
-      return;
-    }
+    if (isViewMode) return;
 
     let isCurrentRequest = true;
 
-    /**
-     * Loads emission categories for the add-car form.
-     */
-    const fetchCategories = async () => {
+    const fetchFormData = async () => {
       setIsLoadingCategories(true);
+      setIsLoadingOwners(true);
 
       try {
-        const categories = await getCarCategories();
+        // Aducem simultan și Categoriile și Proprietarii
+        const [categoriesResult, ownersResult] = await Promise.allSettled([
+          getCarCategories(),
+          getOwners()
+        ]);
 
-        if (!isCurrentRequest) {
-          return;
-        }
+        if (!isCurrentRequest) return;
 
-        setCategoryOptions(getCarCategoryOptions(categories));
-      } catch (error) {
-        console.error(error);
-
-        if (isCurrentRequest) {
+        // Setare Categorii
+        if (categoriesResult.status === 'fulfilled') {
+          setCategoryOptions(getCarCategoryOptions(categoriesResult.value));
+        } else {
+          console.error(categoriesResult.reason);
           setCategoryOptions(getCarCategoryOptions([]));
         }
+
+        // Setare Proprietari (Dropdown)
+        if (ownersResult.status === 'fulfilled') {
+          const options = ownersResult.value.items.map((owner: { id: string; name: string }) => ({
+            label: owner.name,
+            value: owner.id
+          }));
+          setOwnerOptions(options);
+        } else {
+          console.error(ownersResult.reason);
+          setOwnerOptions([]);
+        }
+
       } finally {
         if (isCurrentRequest) {
           setIsLoadingCategories(false);
+          setIsLoadingOwners(false);
         }
       }
     };
 
-    fetchCategories();
+    fetchFormData();
 
     return () => {
       isCurrentRequest = false;
     };
   }, [isViewMode]);
 
+  // --- EFECTUL DE LOAD PENTRU "VIEW CAR" MOD ---
   useEffect(() => {
-    if (!isViewMode || !carId) {
-      return;
-    }
+    if (!isViewMode || !carId) return;
 
     let isCurrentRequest = true;
 
-    /**
-     * Loads car details, active policy status, and history in view mode.
-     */
     const fetchData = async () => {
       setIsLoadingData(true);
 
       try {
-        const [carResult, policyResult, historyResult] =
-          await Promise.allSettled([
-            getCar(carId),
-            getActivePolicy(carId),
-            getCarHistory(carId),
-          ]);
+        const [carResult, policyResult, historyResult] = await Promise.allSettled([
+          getCar(carId),
+          getActivePolicy(carId),
+          getCarHistory(carId),
+        ]);
 
-        if (!isCurrentRequest) {
-          return;
-        }
+        if (!isCurrentRequest) return;
 
         if (carResult.status === 'fulfilled') {
-          if (carResult.value) {
-            setFormValues(getCarFormValues(carResult.value));
-          }
+          if (carResult.value) setFormValues(getCarFormValues(carResult.value));
         } else {
           console.error(carResult.reason);
         }
@@ -227,39 +209,18 @@ export const CarDetails = () => {
         }
 
         if (carResult.status === 'rejected') {
-          setErrorMessage(
-            getApiErrorMessage(
-              carResult.reason,
-              API_ERROR_MESSAGES.GET_CAR
-            )
-          );
+          setErrorMessage(getApiErrorMessage(carResult.reason, API_ERROR_MESSAGES.GET_CAR));
           setErrorType(CarDetailsErrorType.LoadCar);
-        } else if (
-          policyResult.status === 'rejected' ||
-          historyResult.status === 'rejected'
-        ) {
-          const policyError =
-            policyResult.status === 'rejected'
-              ? policyResult.reason
-              : historyResult.status === 'rejected'
-                ? historyResult.reason
-                : undefined;
-
-          setErrorMessage(
-            getApiErrorMessage(
-              policyError,
-              API_ERROR_MESSAGES.LOAD_POLICY
-            )
-          );
+        } else if (policyResult.status === 'rejected' || historyResult.status === 'rejected') {
+          const policyError = policyResult.status === 'rejected' ? policyResult.reason : historyResult.status === 'rejected' ? historyResult.reason : undefined;
+          setErrorMessage(getApiErrorMessage(policyError, API_ERROR_MESSAGES.LOAD_POLICY));
           setErrorType(CarDetailsErrorType.LoadPolicy);
         } else {
           setErrorMessage('');
           setErrorType(CarDetailsErrorType.None);
         }
       } finally {
-        if (isCurrentRequest) {
-          setIsLoadingData(false);
-        }
+        if (isCurrentRequest) setIsLoadingData(false);
       }
     };
 
@@ -270,63 +231,36 @@ export const CarDetails = () => {
     };
   }, [carId, isViewMode, setFormValues]);
 
-  /**
-   * Closes the add-policy modal unless a submission is running.
-   */
   const closeAddPolicyModal = () => {
-    if (isSubmissionInProgress) {
-      return;
-    }
-
+    if (isSubmissionInProgress) return;
     hideModal();
     resetPolicyForm();
   };
 
-  /**
-   * Closes the add-claim modal unless a submission is running.
-   */
   const closeClaimModal = () => {
-    if (isSubmissionInProgress) {
-      return;
-    }
-
+    if (isSubmissionInProgress) return;
     hideModal();
     resetClaimForm();
   };
 
-  /**
-   * Creates a policy and refreshes policy/history data.
-   */
   const submitAddPolicy = async () => {
-    if (!carId || !validatePolicyForm()) {
-      return;
-    }
+    if (!carId || !validatePolicyForm()) return;
 
     try {
       setSubmittingType(CarDetailsSubmittingType.Policy);
       setPolicySubmitError('');
+      await addCarPolicy(carId, getAddPolicyPayload(policyFormValues));
 
-      await addCarPolicy(
-        carId,
-        getAddPolicyPayload(policyFormValues)
-      );
-
-      const [policyResult, historyResult] =
-        await Promise.allSettled([
-          getActivePolicy(carId),
-          getCarHistory(carId),
-        ]);
+      const [policyResult, historyResult] = await Promise.allSettled([
+        getActivePolicy(carId),
+        getCarHistory(carId),
+      ]);
 
       if (policyResult.status === 'fulfilled') {
         setHasActivePolicy(policyResult.value);
       } else {
         console.error(policyResult.reason);
-        setErrorMessage(
-          getApiErrorMessage(
-            policyResult.reason,
-            API_ERROR_MESSAGES.LOAD_POLICY
-          )
-        );
+        setErrorMessage(getApiErrorMessage(policyResult.reason, API_ERROR_MESSAGES.LOAD_POLICY));
         setErrorType(CarDetailsErrorType.LoadPolicy);
       }
 
@@ -335,12 +269,7 @@ export const CarDetails = () => {
       } else {
         console.error(historyResult.reason);
         setHistoryItems([]);
-        setErrorMessage(
-          getApiErrorMessage(
-            historyResult.reason,
-            API_ERROR_MESSAGES.LOAD_POLICY
-          )
-        );
+        setErrorMessage(getApiErrorMessage(historyResult.reason, API_ERROR_MESSAGES.LOAD_POLICY));
         setErrorType(CarDetailsErrorType.LoadPolicy);
       }
 
@@ -348,60 +277,39 @@ export const CarDetails = () => {
       resetPolicyForm();
     } catch (error) {
       console.error(error);
-      setPolicySubmitError(
-        getApiErrorMessage(error, API_ERROR_MESSAGES.ADD_CAR_POLICY)
-      );
+      setPolicySubmitError(getApiErrorMessage(error, API_ERROR_MESSAGES.ADD_CAR_POLICY));
     } finally {
       setSubmittingType(CarDetailsSubmittingType.None);
     }
   };
 
-  /**
-   * Handles add-policy form submission.
-   */
-  const handleAddPolicySubmit = (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
+  const handleAddPolicySubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     submitAddPolicy();
   };
 
-  /**
-   * Creates a claim and refreshes car history.
-   */
   const submitClaim = async () => {
-    if (!carId || !validateClaimForm()) {
-      return;
-    }
+    if (!carId || !validateClaimForm()) return;
 
     setSubmittingType(CarDetailsSubmittingType.Claim);
     setClaimBackendError('');
 
     try {
-      await addCarClaim(
-        carId,
-        getAddClaimPayload(claimFormValues)
-      );
+      await addCarClaim(carId, getAddClaimPayload(claimFormValues));
     } catch (error) {
       console.error(error);
-      setClaimBackendError(
-        getApiErrorMessage(error, API_ERROR_MESSAGES.ADD_CAR_CLAIM)
-      );
+      setClaimBackendError(getApiErrorMessage(error, API_ERROR_MESSAGES.ADD_CAR_CLAIM));
       setSubmittingType(CarDetailsSubmittingType.None);
-
       return;
     }
 
     try {
       const history = await getCarHistory(carId);
-
       setHistoryItems(history);
     } catch (error) {
       console.error(error);
       setHistoryItems([]);
-      setErrorMessage(
-        getApiErrorMessage(error, API_ERROR_MESSAGES.LOAD_POLICY)
-      );
+      setErrorMessage(getApiErrorMessage(error, API_ERROR_MESSAGES.LOAD_POLICY));
       setErrorType(CarDetailsErrorType.LoadPolicy);
     } finally {
       setSubmittingType(CarDetailsSubmittingType.None);
@@ -410,46 +318,21 @@ export const CarDetails = () => {
     }
   };
 
-  /**
-   * Handles add-claim form submission.
-   */
-  const handleClaimSubmit = (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
+  const handleClaimSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     submitClaim();
   };
 
-  /**
-   * Opens the add-claim modal when the car has an active policy.
-   */
   const handleClaim = () => {
-    if (!carId || !hasActivePolicy) {
-      return;
-    }
-
+    if (!carId || !hasActivePolicy) return;
     setModalType(CarDetailsModalType.Claim);
   };
 
-  /**
-   * Handles add-car form submission.
-   */
-  const handleSubmit = (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (isViewMode) {
-      return;
-    }
+    if (isViewMode || !validateForm()) return;
 
-    if (!validateForm()) {
-      return;
-    }
-
-    /**
-     * Creates a car from the current form values.
-     */
     const submitCar = async () => {
       try {
         setSubmittingType(CarDetailsSubmittingType.Car);
@@ -458,9 +341,7 @@ export const CarDetails = () => {
         goBack();
       } catch (error) {
         console.error(error);
-        setErrorMessage(
-          getApiErrorMessage(error, API_ERROR_MESSAGES.ADD_CAR)
-        );
+        setErrorMessage(getApiErrorMessage(error, API_ERROR_MESSAGES.ADD_CAR));
         setErrorType(CarDetailsErrorType.CreateCar);
       } finally {
         setSubmittingType(CarDetailsSubmittingType.None);
@@ -470,15 +351,10 @@ export const CarDetails = () => {
     submitCar();
   };
 
-  const errorModalContent = getErrorModalContent(
-    errorType,
-    errorMessage
-  );
+  const errorModalContent = getErrorModalContent(errorType, errorMessage);
   const historyTableData = getHistoryTableRows(historyItems);
-  const categoryFieldOptions = getCategoryFieldOptions(
-    formValues.category,
-    categoryOptions
-  );
+  const categoryFieldOptions = getCategoryFieldOptions(formValues.category, categoryOptions);
+  
   const modalContent =
     modalType === CarDetailsModalType.AddPolicy
       ? {
@@ -493,10 +369,7 @@ export const CarDetails = () => {
             />
           ),
           primaryCta: {
-            label:
-              submittingType === CarDetailsSubmittingType.Policy
-                ? 'Saving...'
-                : 'Save',
+            label: submittingType === CarDetailsSubmittingType.Policy ? 'Saving...' : 'Save',
             form: 'add-car-policy-form',
             type: 'submit' as const,
             disabled: isSubmissionInProgress,
@@ -523,10 +396,7 @@ export const CarDetails = () => {
               />
             ),
             primaryCta: {
-              label:
-                submittingType === CarDetailsSubmittingType.Claim
-                  ? 'Saving...'
-                  : 'Save',
+              label: submittingType === CarDetailsSubmittingType.Claim ? 'Saving...' : 'Save',
               form: 'add-car-claim-form',
               type: 'submit' as const,
               disabled: isSubmissionInProgress,
@@ -539,19 +409,20 @@ export const CarDetails = () => {
             },
             onClose: closeClaimModal,
           }
-      : modalType === CarDetailsModalType.History
-        ? {
-            title: 'History',
-            width: '960px',
-            description: <HistoryModalContent data={historyTableData} />,
-            secondaryCta: {
-              label: 'Cancel',
-              onClick: hideModal,
-              variant: 'secondary' as const,
-            },
-            onClose: hideModal,
-          }
-      : null;
+        : modalType === CarDetailsModalType.History
+          ? {
+              title: 'History',
+              width: '960px',
+              description: <HistoryModalContent data={historyTableData} />,
+              secondaryCta: {
+                label: 'Cancel',
+                onClick: hideModal,
+                variant: 'secondary' as const,
+              },
+              onClose: hideModal,
+            }
+          : null;
+          
   const modalTestId =
     modalType === CarDetailsModalType.AddPolicy
       ? 'add-policy-modal'
@@ -584,12 +455,12 @@ export const CarDetails = () => {
             formValues={formValues}
             errors={errors}
             categoryFieldOptions={categoryFieldOptions}
+            ownerOptions={ownerOptions}         // <-- PROP NOU ADĂUGAT
+            isLoadingOwners={isLoadingOwners}   // <-- PROP NOU ADĂUGAT
             isViewMode={isViewMode}
             isSubmissionInProgress={isSubmissionInProgress}
             isLoadingCategories={isLoadingCategories}
-            isCreatingCar={
-              submittingType === CarDetailsSubmittingType.Car
-            }
+            isCreatingCar={submittingType === CarDetailsSubmittingType.Car}
             onFieldChange={updateField}
             onSubmit={handleSubmit}
             onBack={goBack}

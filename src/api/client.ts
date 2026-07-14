@@ -26,6 +26,8 @@ const getJsonHeaders = (
   return requestHeaders;
 };
 
+const API_BASE_URL = 'http://127.0.0.1:8000';
+
 /**
  * Wraps fetch with default JSON request headers for API calls.
  */
@@ -36,7 +38,9 @@ export const apiFetch = (
   const { body, headers, jsonBody, ...requestOptions } = options;
   const hasJsonBody = jsonBody !== undefined;
 
-  return fetch(endpoint, {
+  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
+
+  return fetch(url, {
     ...requestOptions,
     headers: getJsonHeaders(headers, hasJsonBody),
     body: hasJsonBody ? JSON.stringify(jsonBody) : body,

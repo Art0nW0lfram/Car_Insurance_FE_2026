@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
 
@@ -18,10 +18,17 @@ import {
 } from "./theme/theme";
 
 function App() {
-  const [themeMode, setThemeMode] =
-    useState<ThemeMode>("light");
-  const selectedTheme =
-    themeMode === "dark" ? darkTheme : lightTheme;
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    const savedTheme = localStorage.getItem("app-theme");
+    return (savedTheme as ThemeMode) || "light";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("app-theme", themeMode);
+  }, [themeMode]);
+
+  const selectedTheme = themeMode === "dark" ? darkTheme : lightTheme;
+  
   const toggleTheme = () => {
     setThemeMode((currentThemeMode) =>
       currentThemeMode === "dark" ? "light" : "dark"
