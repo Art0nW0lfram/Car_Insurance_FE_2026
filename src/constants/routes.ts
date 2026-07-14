@@ -1,6 +1,7 @@
 export const ROUTE_PATHS = {
   HOME: '/',
-  OWNERS: '/',
+  DASHBOARD: '/dashboard',
+  OWNERS: '/owners',
   ADD_OWNER: '/owners/add',
   OWNER_CARS: '/owners/:ownerId/cars',
   CARS: '/cars',
@@ -11,7 +12,8 @@ export const ROUTE_PATHS = {
 
 export const ROUTES = {
   HOME: '/',
-  OWNERS: '/',
+  DASHBOARD: '/dashboard',
+  OWNERS: '/owners',
   ADD_OWNER: '/owners/add',
   OWNER_CARS: (ownerId: number | string) =>
     `/owners/${ownerId}/cars`,
