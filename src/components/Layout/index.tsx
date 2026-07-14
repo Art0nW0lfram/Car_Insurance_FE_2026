@@ -14,6 +14,7 @@ export const Layout = ({
   const { pathname } = useLocation();
   const themeToggleLabel =
     themeMode === 'dark' ? 'Light mode' : 'Dark mode';
+    
   const navItems = [
     {
       label: 'Owners',
@@ -25,12 +26,19 @@ export const Layout = ({
       href: ROUTE_PATHS.CARS,
       testId: 'cars',
     },
+    // Noul buton Dashboard adăugat exact între Cars și About
+    {
+      label: 'Dashboard',
+      href: ROUTE_PATHS.DASHBOARD,
+      testId: 'dashboard',
+    },
     {
       label: 'About',
       href: ROUTE_PATHS.ABOUT,
       testId: 'about',
     },
   ];
+  
   const activeItem = pathname.startsWith('/cars')
     ? ROUTE_PATHS.CARS
     : pathname.startsWith('/owners') || pathname === ROUTE_PATHS.OWNERS

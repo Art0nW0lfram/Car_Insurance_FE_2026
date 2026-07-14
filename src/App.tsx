@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
 
 import { Layout } from "./components/Layout";
@@ -9,6 +9,8 @@ import { OwnerCars } from "./pages/OwnerCars";
 import { Cars } from "./pages/Cars";
 import { CarDetails } from "./pages/CarDetails";
 import { About } from "./pages/About";
+// Vom crea acest fișier imediat
+import { Dashboard } from "./pages/Dashboard"; 
 import { ROUTE_PATHS } from "./constants/routes";
 import { GlobalStyle } from "./theme/GlobalStyles";
 import {
@@ -43,24 +45,18 @@ function App() {
         onThemeToggle={toggleTheme}
       >
         <Routes>
+          {/* Redirect automat de pe / către /dashboard */}
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          
+          {/* Noua rută pentru Dashboard */}
+          <Route path="/dashboard" element={<Dashboard />} />
+          
           <Route path={ROUTE_PATHS.OWNERS} element={<Owners />} />
-          <Route
-            path={ROUTE_PATHS.ADD_OWNER}
-            element={<OwnerDetails />}
-          />
-          <Route
-            path={ROUTE_PATHS.OWNER_CARS}
-            element={<OwnerCars />}
-          />
+          <Route path={ROUTE_PATHS.ADD_OWNER} element={<OwnerDetails />} />
+          <Route path={ROUTE_PATHS.OWNER_CARS} element={<OwnerCars />} />
           <Route path={ROUTE_PATHS.CARS} element={<Cars />} />
-          <Route
-            path={ROUTE_PATHS.ADD_CAR}
-            element={<CarDetails />}
-          />
-          <Route
-            path={ROUTE_PATHS.VIEW_CAR}
-            element={<CarDetails />}
-          />
+          <Route path={ROUTE_PATHS.ADD_CAR} element={<CarDetails />} />
+          <Route path={ROUTE_PATHS.VIEW_CAR} element={<CarDetails />} />
           <Route path={ROUTE_PATHS.ABOUT} element={<About />} />
         </Routes>
       </Layout>
