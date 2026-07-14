@@ -114,10 +114,10 @@ export const getAddPolicyPayload = (
   policyFormValues: AddPolicyFormValues
 ): AddCarPolicyPayload => ({
   provider: policyFormValues.provider.trim() || null,
-  startDate: policyFormValues.startDate,
-  endDate: policyFormValues.endDate,
+  start_date: policyFormValues.startDate,
+  end_date: policyFormValues.endDate,
   paid_amount: Number(policyFormValues.paid_amount),
-});
+} as unknown as AddCarPolicyPayload);
 
 /**
  * Builds the add-claim API payload from form values.

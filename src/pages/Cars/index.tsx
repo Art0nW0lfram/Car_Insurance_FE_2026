@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 
 import type { Car } from '../../api/cars/types';
+import { Button } from '../../components/Button'; // Importăm butonul
 import { Header } from '../../components/Header';
 import { ROUTES } from '../../constants/routes';
 
@@ -28,15 +29,18 @@ export const Cars = () => {
     retryCarsRequest,
   } = useCarsData();
 
-  /**
-   * Navigates to the selected car details page.
-   */
   const viewCar = (car: Car) => navigate(ROUTES.VIEW_CAR(car.id));
+  
+  // Funcția pentru butonul Add Car
+  const goToAddCar = () => navigate('/cars/add');
 
   return (
     <div data-testid="cars-page">
       <Wrapper>
         <Header title="Cars" />
+        <Button variant="primary" onClick={goToAddCar}>
+          Add Car
+        </Button>
       </Wrapper>
 
       <CarsTable

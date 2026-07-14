@@ -45,11 +45,22 @@ export const getCars = async (
   }
 
   const data: unknown = await response.json();
-  const parsedResponse = parsePaginatedResponse<Car>(data);
+
+  let formattedData = data;
+  if (Array.isArray(data)) {
+    formattedData = {
+      count: data.length,
+      items: data,
+      next_page: null,
+      previous_page: null
+    };
+  }
+
+  const parsedResponse = parsePaginatedResponse<Car>(formattedData);
 
   if (!parsedResponse) {
     throw new Error(API_ERROR_MESSAGES.INVALID_CARS_RESPONSE);
   }
 
   return parsedResponse;
-};
+}

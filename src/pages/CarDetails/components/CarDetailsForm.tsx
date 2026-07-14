@@ -20,10 +20,12 @@ import type { FieldChangeHandler } from './types';
 
 interface CarDetailsFormProps {
   categoryFieldOptions: SelectOption[];
+  ownerOptions: SelectOption[]; // Adaugă asta
   errors: CarFormErrors;
   formValues: CarFormValues;
   isCreatingCar: boolean;
   isLoadingCategories: boolean;
+  isLoadingOwners: boolean; // Adaugă asta
   isSubmissionInProgress: boolean;
   isViewMode: boolean;
   onBack: () => void;
@@ -36,10 +38,12 @@ interface CarDetailsFormProps {
  */
 export const CarDetailsForm = ({
   categoryFieldOptions,
+  ownerOptions, // Adaugă asta
   errors,
   formValues,
   isCreatingCar,
   isLoadingCategories,
+  isLoadingOwners, // Adaugă asta
   isSubmissionInProgress,
   isViewMode,
   onBack,
@@ -51,12 +55,13 @@ export const CarDetailsForm = ({
     onSubmit={onSubmit}
     noValidate
   >
-    <Input
+    <Dropdown
       name="owner_id"
-      label="Owner ID"
+      label="Owner"
       value={formValues.owner_id}
-      placeholder={CAR_FORM_PLACEHOLDERS.owner_id}
-      disabled
+      options={ownerOptions}
+      placeholder="Select an owner"
+      disabled={isViewMode || isSubmissionInProgress || isLoadingOwners}
       required
       error={errors.owner_id}
       onChange={(value) => onFieldChange('owner_id', value)}
