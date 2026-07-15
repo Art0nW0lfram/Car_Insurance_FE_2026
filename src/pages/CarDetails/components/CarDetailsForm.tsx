@@ -60,7 +60,6 @@ export const CarDetailsForm = ({
       label="Owner"
       value={formValues.owner_id}
       options={ownerOptions}
-      placeholder="Select an owner"
       disabled={isViewMode || isSubmissionInProgress || isLoadingOwners}
       required
       error={errors.owner_id}
