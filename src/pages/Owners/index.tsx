@@ -49,7 +49,7 @@ export const Owners = () => {
         </Button>
       </Wrapper>
 
-      <SearchWrapper
+      {/*<SearchWrapper
         role="search"
         data-testid="owners-search"
       >
@@ -61,7 +61,7 @@ export const Owners = () => {
           data-testid="owners-search-input"
           onChange={setSearchValue}
         />
-      </SearchWrapper>
+      </SearchWrapper>*/}
 
       <OwnersTable
         driverCategoryOptions={driverCategoryOptions}

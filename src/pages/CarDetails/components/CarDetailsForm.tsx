@@ -1,4 +1,5 @@
 import type { FormEventHandler } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { Button } from '../../../components/Button';
 import { CalendarInput } from '../../../components/CalendarInput';
@@ -20,12 +21,12 @@ import type { FieldChangeHandler } from './types';
 
 interface CarDetailsFormProps {
   categoryFieldOptions: SelectOption[];
-  ownerOptions: SelectOption[]; // Adaugă asta
+  ownerOptions: SelectOption[];
   errors: CarFormErrors;
   formValues: CarFormValues;
   isCreatingCar: boolean;
   isLoadingCategories: boolean;
-  isLoadingOwners: boolean; // Adaugă asta
+  isLoadingOwners: boolean;
   isSubmissionInProgress: boolean;
   isViewMode: boolean;
   onBack: () => void;
@@ -33,152 +34,157 @@ interface CarDetailsFormProps {
   onSubmit: FormEventHandler<HTMLFormElement>;
 }
 
-/**
- * Renders the add/view car form while delegating state updates upward.
- */
 export const CarDetailsForm = ({
   categoryFieldOptions,
-  ownerOptions, // Adaugă asta
+  ownerOptions,
   errors,
   formValues,
   isCreatingCar,
   isLoadingCategories,
-  isLoadingOwners, // Adaugă asta
+  isLoadingOwners,
   isSubmissionInProgress,
   isViewMode,
   onBack,
   onFieldChange,
   onSubmit,
-}: CarDetailsFormProps) => (
-  <Form
-    data-testid={isViewMode ? 'view-car-form' : 'add-car-form'}
-    onSubmit={onSubmit}
-    noValidate
-  >
-    <Dropdown
-      name="owner_id"
-      label="Owner"
-      value={formValues.owner_id}
-      options={ownerOptions}
-      disabled={isViewMode || isSubmissionInProgress || isLoadingOwners}
-      required
-      error={errors.owner_id}
-      onChange={(value) => onFieldChange('owner_id', value)}
-    />
+}: CarDetailsFormProps) => {
+  // Verificăm dacă avem owner_id în link
+  const [searchParams] = useSearchParams();
+  const hasOwnerInUrl = searchParams.has('owner_id');
 
-    <Input
-      name="vin"
-      label="VIN"
-      value={formValues.vin}
-      placeholder={CAR_FORM_PLACEHOLDERS.vin}
-      disabled={isViewMode || isSubmissionInProgress}
-      required
-      error={errors.vin}
-      onChange={(value) => onFieldChange('vin', value)}
-    />
-
-    <Input
-      name="make"
-      label="Make"
-      value={formValues.make}
-      placeholder={CAR_FORM_PLACEHOLDERS.make}
-      disabled={isViewMode || isSubmissionInProgress}
-      error={errors.make}
-      onChange={(value) => onFieldChange('make', value)}
-    />
-
-    <Input
-      name="model"
-      label="Model"
-      value={formValues.model}
-      placeholder={CAR_FORM_PLACEHOLDERS.model}
-      disabled={isViewMode || isSubmissionInProgress}
-      error={errors.model}
-      onChange={(value) => onFieldChange('model', value)}
-    />
-
-    <CalendarInput
-      name="year_of_manufacture"
-      label="Year of Manufacture"
-      mode="year"
-      value={formValues.year_of_manufacture}
-      placeholder={CAR_FORM_PLACEHOLDERS.year_of_manufacture}
-      disabled={isViewMode || isSubmissionInProgress}
-      required
-      error={errors.year_of_manufacture}
-      onChange={(value) =>
-        onFieldChange('year_of_manufacture', value)
-      }
-    />
-
-    <Input
-      name="power"
-      label="Power"
-      type="number"
-      value={formValues.power}
-      placeholder={CAR_FORM_PLACEHOLDERS.power}
-      disabled={isViewMode || isSubmissionInProgress}
-      required
-      error={errors.power}
-      onChange={(value) => onFieldChange('power', value)}
-    />
-
-    <Input
-      name="cc"
-      label="CC"
-      type="number"
-      value={formValues.cc}
-      placeholder={CAR_FORM_PLACEHOLDERS.cc}
-      disabled={isViewMode || isSubmissionInProgress}
-      required
-      error={errors.cc}
-      onChange={(value) => onFieldChange('cc', value)}
-    />
-
-    {isViewMode ? (
-      <Input
-        name="category"
-        label={EMISSION_CATEGORY_LABEL}
-        value={formValues.category}
-        placeholder={CAR_FORM_PLACEHOLDERS.category}
-        disabled
-        error={errors.category}
-        onChange={(value) => onFieldChange('category', value)}
-      />
-    ) : (
+  return (
+    <Form
+      data-testid={isViewMode ? 'view-car-form' : 'add-car-form'}
+      onSubmit={onSubmit}
+      noValidate
+    >
+      {/* Dropdown-ul este acum mereu vizibil, dar se blochează (disabled) 
+          dacă ID-ul este deja în URL */}
       <Dropdown
-        name="category"
-        label={EMISSION_CATEGORY_LABEL}
-        value={formValues.category}
-        options={categoryFieldOptions}
-        disabled={isSubmissionInProgress || isLoadingCategories}
-        error={errors.category}
-        onChange={(value) => onFieldChange('category', value)}
+        name="owner_id"
+        label="Owner"
+        value={formValues.owner_id}
+        options={ownerOptions}
+        disabled={isViewMode || isSubmissionInProgress || isLoadingOwners || hasOwnerInUrl}
+        required
+        error={errors.owner_id}
+        onChange={(value) => onFieldChange('owner_id', value)}
       />
-    )}
 
-    <Actions>
-      {!isViewMode && (
-        <Button
-          type="submit"
-          data-testid="create-car-button"
-          disabled={isSubmissionInProgress}
-        >
-          {isCreatingCar ? 'Creating...' : 'Create'}
-        </Button>
-      )}
-      <Button
-        type="button"
-        variant="secondary"
-        data-testid={
-          isViewMode ? 'back-button' : 'cancel-car-button'
+      <Input
+        name="vin"
+        label="VIN"
+        value={formValues.vin}
+        placeholder={CAR_FORM_PLACEHOLDERS.vin}
+        disabled={isViewMode || isSubmissionInProgress}
+        required
+        error={errors.vin}
+        onChange={(value) => onFieldChange('vin', value)}
+      />
+
+      <Input
+        name="make"
+        label="Make"
+        value={formValues.make}
+        placeholder={CAR_FORM_PLACEHOLDERS.make}
+        disabled={isViewMode || isSubmissionInProgress}
+        error={errors.make}
+        onChange={(value) => onFieldChange('make', value)}
+      />
+
+      <Input
+        name="model"
+        label="Model"
+        value={formValues.model}
+        placeholder={CAR_FORM_PLACEHOLDERS.model}
+        disabled={isViewMode || isSubmissionInProgress}
+        error={errors.model}
+        onChange={(value) => onFieldChange('model', value)}
+      />
+
+      <CalendarInput
+        name="year_of_manufacture"
+        label="Year of Manufacture"
+        mode="year"
+        value={formValues.year_of_manufacture}
+        placeholder={CAR_FORM_PLACEHOLDERS.year_of_manufacture}
+        disabled={isViewMode || isSubmissionInProgress}
+        required
+        error={errors.year_of_manufacture}
+        onChange={(value) =>
+          onFieldChange('year_of_manufacture', value)
         }
-        disabled={isSubmissionInProgress}
-        onClick={onBack}
-      >
-        {isViewMode ? 'Back' : 'Cancel'}
-      </Button>
-    </Actions>
-    {isCreatingCar && <Loading message="Creating car..." />}
-  </Form>
-);
+      />
+
+      <Input
+        name="power"
+        label="Power"
+        type="number"
+        value={formValues.power}
+        placeholder={CAR_FORM_PLACEHOLDERS.power}
+        disabled={isViewMode || isSubmissionInProgress}
+        required
+        error={errors.power}
+        onChange={(value) => onFieldChange('power', value)}
+      />
+
+      <Input
+        name="cc"
+        label="CC"
+        type="number"
+        value={formValues.cc}
+        placeholder={CAR_FORM_PLACEHOLDERS.cc}
+        disabled={isViewMode || isSubmissionInProgress}
+        required
+        error={errors.cc}
+        onChange={(value) => onFieldChange('cc', value)}
+      />
+
+      {isViewMode ? (
+        <Input
+          name="category"
+          label={EMISSION_CATEGORY_LABEL}
+          value={formValues.category}
+          placeholder={CAR_FORM_PLACEHOLDERS.category}
+          disabled
+          error={errors.category}
+          onChange={(value) => onFieldChange('category', value)}
+        />
+      ) : (
+        <Dropdown
+          name="category"
+          label={EMISSION_CATEGORY_LABEL}
+          value={formValues.category}
+          options={categoryFieldOptions}
+          disabled={isSubmissionInProgress || isLoadingCategories}
+          error={errors.category}
+          onChange={(value) => onFieldChange('category', value)}
+        />
+      )}
+
+      <Actions>
+        {!isViewMode && (
+          <Button
+            type="submit"
+            data-testid="create-car-button"
+            disabled={isSubmissionInProgress}
+          >
+            {isCreatingCar ? 'Creating...' : 'Create'}
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="secondary"
+          data-testid={
+            isViewMode ? 'back-button' : 'cancel-car-button'
+          }
+          disabled={isSubmissionInProgress}
+          onClick={onBack}
+        >
+          {isViewMode ? 'Back' : 'Cancel'}
+        </Button>
+      </Actions>
+      {isCreatingCar && <Loading message="Creating car..." />}
+    </Form>
+  );
+};
