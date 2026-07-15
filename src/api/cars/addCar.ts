@@ -23,3 +23,4 @@ export const addCar = async (
 
   return response.json() as Promise<CarDetailsResponse>;
 };
+

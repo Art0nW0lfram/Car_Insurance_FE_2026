@@ -10,7 +10,7 @@ import { Cars } from "./pages/Cars";
 import { CarDetails } from "./pages/CarDetails";
 import { About } from "./pages/About";
 // Vom crea acest fișier imediat
-import { Dashboard } from "./pages/Dashboard"; 
+import { Dashboard } from "./pages/Dashboard/Dashboard"; 
 import { ROUTE_PATHS } from "./constants/routes";
 import { GlobalStyle } from "./theme/GlobalStyles";
 import {

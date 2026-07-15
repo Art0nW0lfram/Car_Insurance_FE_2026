@@ -7,7 +7,9 @@ export interface SummaryItem {
 
 export interface SummaryCardProps {
   title: string;
+  subtitle?: string;
   icon: ReactNode;
   items: SummaryItem[];
   navigateTo?: string;
+  linkText?: string;
 }

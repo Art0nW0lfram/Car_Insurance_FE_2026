@@ -1,25 +1,35 @@
+import { ArrowRight } from 'lucide-react';
 import {
   Card,
   Header,
+  HeaderText,
   Title,
+  Subtitle,
+  IconWrapper,
   List,
   ListItem,
   ItemValue,
+  Footer,
   ActionLink,
 } from './SummaryCard.styles';
 import type { SummaryCardProps } from './SummaryCard.types';
 
 export const SummaryCard = ({
   title,
+  subtitle,
   icon,
   items,
   navigateTo,
+  linkText,
 }: SummaryCardProps) => {
   return (
     <Card data-testid={`summary-card-${title}`}>
       <Header>
-        {icon}
-        <Title>{title}</Title>
+        <HeaderText>
+          <Title>{title}</Title>
+          {subtitle && <Subtitle>{subtitle}</Subtitle>}
+        </HeaderText>
+        <IconWrapper>{icon}</IconWrapper>
       </Header>
       
       <List>
@@ -31,10 +41,12 @@ export const SummaryCard = ({
         ))}
       </List>
 
-      {navigateTo && (
-        <ActionLink to={navigateTo} data-testid={`link-${title}`}>
-          View All &rarr;
-        </ActionLink>
+      {navigateTo && linkText && (
+        <Footer>
+          <ActionLink to={navigateTo} data-testid={`link-${title}`}>
+            {linkText} <ArrowRight size={16} />
+          </ActionLink>
+        </Footer>
       )}
     </Card>
   );

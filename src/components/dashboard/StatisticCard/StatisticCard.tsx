@@ -1,6 +1,8 @@
+import { ArrowRight } from 'lucide-react';
 import {
   Card,
-  Header,
+  IconWrapper,
+  Content,
   Title,
   Value,
   ActionLink,
@@ -12,19 +14,23 @@ export const StatisticCard = ({
   value,
   icon,
   navigateTo,
+  linkText,
+  variant = 'primary',
 }: StatisticCardProps) => {
   return (
     <Card data-testid={`statistic-card-${title}`}>
-      <Header>
-        <Title>{title}</Title>
+      <IconWrapper $variant={variant}>
         {icon}
-      </Header>
-      <Value>{value}</Value>
-      {navigateTo && (
-        <ActionLink to={navigateTo} data-testid={`link-${title}`}>
-          View Details &rarr;
-        </ActionLink>
-      )}
+      </IconWrapper>
+      <Content>
+        <Title>{title}</Title>
+        <Value>{value}</Value>
+        {navigateTo && linkText && (
+          <ActionLink to={navigateTo} data-testid={`link-${title}`}>
+            {linkText} <ArrowRight size={14} />
+          </ActionLink>
+        )}
+      </Content>
     </Card>
   );
 };

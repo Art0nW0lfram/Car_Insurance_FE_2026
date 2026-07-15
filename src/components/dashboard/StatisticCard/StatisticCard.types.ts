@@ -5,4 +5,6 @@ export interface StatisticCardProps {
   value: string | number;
   icon: ReactNode;
   navigateTo?: string;
+  linkText?: string;
+  variant?: 'primary' | 'success' | 'warning';
 }
